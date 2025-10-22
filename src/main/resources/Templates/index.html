@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sorting Algorithim</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 8px;
+            text-align: center;
+        }
+        button {
+            margin: 2px;
+        }
+    </style>
+</head>
+<body>
+<h1>Sorting API Interface</h1>
+
+
+<h3>Add Numbers</h3>
+<input type="text" id="newNumbers" placeholder="Enternumbers">
+<button onclick="addNumbers()">Add</button>
+
+
+<h3>Current Numbers</h3>
+<table id="numbersTable">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Value</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+
+    </tbody>
+</table>
+
+
+<h3>Sort Numbers</h3>
+<select id="algorithm">
+    <option value="bubble">Bubble Sort</option>
+    <option value="selection">Selection Sort</option>
+    <option value="quick">Quick Sort</option>
+</select>
+<button onclick="sortNumbers()">Sort</button>
+
+<h4>Sorted Array:</h4>
+<p id="sortedArray">[]</p>
+
+<script>
+    const baseURL = "http://localhost:8287/api";
+    let numbersData = [];
+
+
+    function getNumbers() {
+        fetch(`${baseURL}/numbers`)
+            .then(res => res.json())
+            .then(data => {
+                numbersData = data;
+                displayNumbers();
+            });
+    }
+
+
+    function displayNumbers() {
+        const tbody = document.querySelector("#numbersTable tbody");
+        tbody.innerHTML = "";
+        numbersData.forEach(n => {
+            const row = document.createElement("tr");
+
+            const idCell = document.createElement("td");
+            idCell.textContent = n.id;
+
+            const valueCell = document.createElement("td");
+            valueCell.textContent = n.value;
+
+            const actionsCell = document.createElement("td");
+
+            const updateBtn = document.createElement("button");
+            updateBtn.textContent = "Update";
+            updateBtn.onclick = () => updateNumber(n.id);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete";
+            deleteBtn.onclick = () => deleteNumber(n.id);
+
+            actionsCell.appendChild(updateBtn);
+            actionsCell.appendChild(deleteBtn);
+
+            row.appendChild(idCell);
+            row.appendChild(valueCell);
+            row.appendChild(actionsCell);
+
+            tbody.appendChild(row);
+        });
+    }
+
+
+    function addNumbers() {
+        const input = document.getElementById("newNumbers").value;
+        if (!input) return alert("Enter numbers separated by commas");
+
+
+        const values = input.split(",").map(v => parseInt(v.trim())).filter(v => !isNaN(v));
+        if (values.length === 0) return alert("Enter valid numbers");
+
+
+        values.forEach(value => {
+            fetch(`${baseURL}/numbers`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ value })
+            });
+        });
+
+        document.getElementById("newNumbers").value = "";
+
+        setTimeout(getNumbers, 300);
+    }
+
+    // Update number
+    function updateNumber(id) {
+        const newValue = prompt("Enter new value:");
+        if (newValue === null) return;
+        const value = parseInt(newValue);
+        if (isNaN(value)) return alert("Enter a valid number");
+
+        fetch(`${baseURL}/numbers/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ value })
+        }).then(() => getNumbers());
+    }
+
+
+    function deleteNumber(id) {
+        if (!confirm("Are you sure you want to delete this number?")) return;
+        fetch(`${baseURL}/numbers/${id}`, { method: "DELETE" })
+            .then(() => getNumbers());
+    }
+
+
+    function sortNumbers() {
+        const algorithm = document.getElementById("algorithm").value;
+        fetch(`${baseURL}/sort?algorithm=${algorithm}`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("sortedArray").textContent = JSON.stringify(data);
+            });
+    }
+
+
+    getNumbers();
+</script>
+</body>
+</html>
